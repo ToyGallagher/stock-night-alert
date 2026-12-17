@@ -1,11 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
+
+vi.mock("yahoo-finance2", () => ({ default: { quote: vi.fn() } }))
+
+import yf from "yahoo-finance2"
 import { fetchSnapshots, pickEffectivePrice } from "./quotes"
 
-const quoteMock = vi.fn()
-vi.mock("yahoo-finance2", () => ({ default: { quote: quoteMock } }))
+const quoteMock = yf.quote as unknown as Mock
 
 beforeEach(() => quoteMock.mockReset())
-afterEach(() => vi.useRealTimers())
 
 describe("pickEffectivePrice", () => {
   it("PRE มี preMarketPrice → ใช้ pre", () => {
@@ -28,7 +30,7 @@ describe("pickEffectivePrice", () => {
     expect(pickEffectivePrice({ marketState: "REGULAR", regularMarketPrice: 90.5, preMarketPrice: 92, postMarketPrice: null })).toEqual({ price: 90.5, source: "regular" })
   })
 
-  it("ทุกอย่าง null → price null (source regular)", () => {
+  it("ทุกอย่าง null → price null", () => {
     expect(pickEffectivePrice({ marketState: "REGULAR", regularMarketPrice: null, preMarketPrice: null, postMarketPrice: null }).price).toBeNull()
   })
 })
@@ -47,7 +49,11 @@ describe("fetchSnapshots", () => {
   })
 
   it("quote ล้มทั้ง 2 ครั้ง → snapshot price null alertable false และได้ครบทุก symbol", async () => {
-    quoteMock.mockRejectedValue(new Error("boom"))
+    quoteMock
+      .mockImplementationOnce(() => Promise.reject(new Error("boom")))
+      .mockImplementationOnce(() => Promise.reject(new Error("boom")))
+      .mockImplementationOnce(() => Promise.reject(new Error("boom")))
+      .mockImplementationOnce(() => Promise.reject(new Error("boom")))
     const snaps = await fetchSnapshots(["NBIS", "AAPL"])
     expect(snaps).toHaveLength(2)
     for (const s of snaps) {
@@ -60,7 +66,9 @@ describe("fetchSnapshots", () => {
   })
 
   it("โยนครั้งแรกสำเร็จครั้งสอง (retry) → ได้ราคาปกติ", async () => {
-    quoteMock.mockRejectedValueOnce(new Error("transient")).mockResolvedValueOnce({ marketState: "REGULAR", regularMarketPrice: 42, preMarketPrice: null, postMarketPrice: null, regularMarketChangePercent: null, currency: "USD" })
+    quoteMock
+      .mockImplementationOnce(() => Promise.reject(new Error("transient")))
+      .mockResolvedValueOnce({ marketState: "REGULAR", regularMarketPrice: 42, preMarketPrice: null, postMarketPrice: null, regularMarketChangePercent: null, currency: "USD" })
     const [snap] = await fetchSnapshots(["TSLA"])
     expect(snap.price).toBe(42)
     expect(snap.marketState).toBe("REGULAR")
