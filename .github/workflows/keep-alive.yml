@@ -1,0 +1,23 @@
+name: keep-alive
+
+# GitHub ปิด scheduled workflows อัตโนมัติถ้า repo ไม่มี activity 60 วัน
+# workflow นี้ push empty commit รายเดือนไว้กันเรื่องนั้น
+on:
+  schedule:
+    - cron: "23 3 2 * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: empty commit
+        run: |
+          git config user.name "keep-alive-bot"
+          git config user.email "actions@github.com"
+          git commit --allow-empty -m "chore: keep-alive"
+          git push

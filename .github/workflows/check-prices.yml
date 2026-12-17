@@ -1,0 +1,25 @@
+name: check-prices
+
+on:
+  schedule:
+    # ทุก 5 นาที (GitHub เองอาจหน่วงไม่กี่นาทีในบางจังหวะ — ดูข้อจำกัดใน README)
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: กรองเฉพาะช่วงตลาดสหรัฐฯ เปิด (Pre ถึงจบ Post = 09:00–24:00 UTC และ 00:00–01:00 UTC ของวันถัดไป อาทิตย์–ศุกร์)
+        run: |
+          dow=$(date -u +%w)
+          min=$(( 10#$(date -u +%H) * 60 + 10#$(date -u +%M) ))
+          in_daily_tail() { [ "$min" -lt 60 ] && [ "$dow" -ge 1 ] && [ "$dow" -le 6 ]; }
+          in_daily_head() { [ "$min" -ge 540 ] && [ "$dow" -le 5 ]; }
+          in_daily_head || in_daily_tail || exit 0
+
+      - name: ยิงเช็คราคา
+        run: |
+          curl -fsS -X POST -m 55 \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.APP_URL }}/api/check"
