@@ -162,7 +162,9 @@ export async function bumpPinFails(name: string): Promise<number> {
   const key = `pinfail:${name}`
   const raw = await store.get(key)
   const cur = raw ? (JSON.parse(raw) as { n: number; ts: number }) : null
-  const next = { n: (cur?.n ?? 0) + 1, ts: Date.now() }
+  // พ้น 5 นาทีนับใหม่ (ทำให้ข้อความ "รอ 5 นาที" จริง)
+  const expired = cur != null && Date.now() - cur.ts > 5 * 60 * 1000
+  const next = { n: cur == null || expired ? 1 : cur.n + 1, ts: Date.now() }
   await store.set(key, JSON.stringify(next))
   return next.n
 }
