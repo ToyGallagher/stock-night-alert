@@ -44,7 +44,9 @@ function errorSnapshot(symbol: string): PriceSnapshot {
 
 /** ดึงราคาทีละ symbol (มี retry 1 ครั้ง) — ล้มทั้งคู่ได้ snapshot แบบ ERROR ไม่โยนทิ้ง */
 export async function fetchSnapshots(symbols: string[]): Promise<PriceSnapshot[]> {
-  const yf = (await import("yahoo-finance2")).default
+  // yahoo-finance2 v3: default export เป็น class — ต้องสร้าง instance ก่อนเรียก
+  const YahooFinance = (await import("yahoo-finance2")).default
+  const yf = new YahooFinance()
   const out: PriceSnapshot[] = []
   for (const symbol of symbols) {
     let quote: QuoteLike | null = null

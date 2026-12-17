@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 
-vi.mock("yahoo-finance2", () => ({ default: { quote: vi.fn() } }))
+// mock ให้เหมือน v3 จริง: default export เป็น class ต้อง new ก่อน (constructor คืน instance ร่วมตัวเดียว)
+vi.mock("yahoo-finance2", () => {
+  const impl = { quote: vi.fn() }
+  return { default: class YahooFinance { constructor() { return impl } } }
+})
 
-import yf from "yahoo-finance2"
+import YahooFinance from "yahoo-finance2"
 import { fetchSnapshots, pickEffectivePrice } from "./quotes"
 
-const quoteMock = yf.quote as unknown as Mock
+const quoteMock = new YahooFinance().quote as unknown as Mock
 
 beforeEach(() => quoteMock.mockReset())
 
