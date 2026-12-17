@@ -48,6 +48,11 @@ describe("currentUser", () => {
     const req = new Request("http://x", { headers: { cookie: "sa_session=forged.sig" } })
     expect(await currentUser(req)).toBeNull()
   })
+
+  it("cookie เข้ารหัส percent เพี้ยน → null ไม่ใช่ 500", async () => {
+    const req = new Request("http://x", { headers: { cookie: "sa_session=%; other=abc%.def" } })
+    await expect(currentUser(req)).resolves.toBeNull()
+  })
 })
 
 describe("unauthorized", () => {

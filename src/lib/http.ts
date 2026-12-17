@@ -12,7 +12,13 @@ export function parseCookies(req: Request): Record<string, string> {
     if (idx < 0) continue
     const k = part.slice(0, idx).trim()
     const v = part.slice(idx + 1).trim()
-    if (k) out[k] = decodeURIComponent(v)
+    if (!k) continue
+    // cookie ที่เข้ารหัสเพี้ยนต้องไม่ทำให้ 500 — เอาค่าดิบไว้เทียบ (จะไม่ match session อยู่ดี)
+    try {
+      out[k] = decodeURIComponent(v)
+    } catch {
+      out[k] = v
+    }
   }
   return out
 }

@@ -10,7 +10,10 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - name: กรองเฉพาะช่วงตลาดสหรัฐฯ เปิด (Pre ถึงจบ Post = 09:00–24:00 UTC และ 00:00–01:00 UTC ของวันถัดไป อาทิตย์–ศุกร์)
+      - name: กรองเฉพาะช่วงตลาดสหรัฐฯ เปิด แล้วยิงเช็คราคา
+        # ต้องอยู่ใน run block เดียวกัน — exit 0 จะได้จบทั้งสคริปต์ก่อนถึง curl
+        # กรอบเวลา = Pre ถึงจบ Post: 09:00–24:00 UTC และ 00:00–01:00 UTC ของวันถัดไป อาทิตย์–ศุกร์
+        # (กติกาเดียวกับ isExtendedWindow ใน src/lib/market.ts — เซิร์ฟเวอร์ตรวจซ้ำอีกชั้น)
         run: |
           dow=$(date -u +%w)
           min=$(( 10#$(date -u +%H) * 60 + 10#$(date -u +%M) ))
@@ -18,8 +21,6 @@ jobs:
           in_daily_head() { [ "$min" -ge 540 ] && [ "$dow" -le 5 ]; }
           in_daily_head || in_daily_tail || exit 0
 
-      - name: ยิงเช็คราคา
-        run: |
           curl -fsS -X POST -m 55 \
             -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
             "${{ secrets.APP_URL }}/api/check"
